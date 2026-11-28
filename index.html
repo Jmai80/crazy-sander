@@ -119,24 +119,32 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;touch-action:n
   </div>
 </div>
 
+<div class="screen mid" id="load"><div class="card"><h2 id="loadT">LADDAR...</h2><p class="lbl" id="loadM" style="margin:0">Sander knyter skorna.</p><div class="btns off" id="loadR"><button class="btn" onclick="location.reload()">LADDA OM</button></div></div></div>
 <div id="pop"></div>
 <div id="say"></div>
 <div id="hint" class="off"></div>
 
+<script>
+window.__fail=function(t,m){var l=document.getElementById('load');if(!l)return;l.classList.remove('off');document.getElementById('loadT').textContent=t;document.getElementById('loadM').textContent=m;document.getElementById('loadR').classList.remove('off')};
+window.addEventListener('error',function(e){window.__fail('HOPPSAN!','Något gick fel: '+(e.message||'okänt fel'))});
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-{
+if(typeof THREE==='undefined')window.__fail('INGEN 3D','3D-motorn kunde inte laddas. Kolla internet och ladda om sidan.');
+else{
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem('crazysander_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('crazysander_'+k,JSON.stringify(v))}catch(e){}}};
 const rnd=(a,b)=>a+Math.random()*(b-a), ri=n=>Math.floor(Math.random()*n), pick=a=>a[ri(a.length)];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const LANES=[-2.2,0,2.2];
-const touch=matchMedia('(pointer:coarse)').matches;
+const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
 
 /* ---------- renderer & scene ---------- */
 const canvas=$('#c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,touch?1.6:2));
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){window.__fail('INGEN 3D','Den här webbläsaren kunde inte starta 3D-grafiken (WebGL). Prova att uppdatera iPadOS eller öppna i Safari.');throw e}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__fail('PAUS','Grafiken tappades (för lite minne). Tryck för att ladda om.')});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,touch?1.5:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(60,1,0.1,400);
@@ -184,17 +192,17 @@ const palette=['#ff6f61','#ffc145','#5bc0eb','#9be564','#ff8fab','#f9844a','#7d8
 const winTex={};
 palette.forEach(c=>winTex[c]=canvasTex(128,128,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);
   for(let i=0;i<2;i++)for(let j=0;j<2;j++){const x=14+i*64,y=12+j*64;g.fillStyle='rgba(0,0,0,.16)';g.fillRect(x-4,y-3,44,50);g.fillStyle='#fff';g.fillRect(x-3,y-3,42,46);g.fillStyle=(i+j)%3===0?'#ffe9a3':'#a5ddff';g.fillRect(x,y,36,40);g.fillStyle='rgba(255,255,255,.55)';g.fillRect(x+4,y+4,7,30);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x-5,y+44,46,5)}}));
+const winMat={};palette.forEach(c=>{winTex[c].wrapS=winTex[c].wrapT=THREE.RepeatWrapping;winMat[c]=toon({map:winTex[c]})});
 const scenery=[];
 function addScenery(obj,len,span){scenery.push({obj,len,span});scene.add(obj)}
 for(const side of [-1,1]){
   let z=24;const list=[];
   while(z>-255){
     const w=rnd(4,7),d=rnd(5,9),h=rnd(5,15),c=pick(palette);
-    const tex=winTex[c].clone();tex.needsUpdate=true;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(Math.max(1,Math.round(d/3)),Math.max(1,Math.round(h/3.2)));
-    const tex2=tex.clone();tex2.needsUpdate=true;tex2.repeat.set(Math.max(1,Math.round(w/3)),Math.max(1,Math.round(h/3.2)));
-    const side1=toon({map:tex}),side2=toon({map:tex2}),roof=M(new THREE.Color(c).multiplyScalar(.72).getHex());
-    const g=new THREE.Group();
-    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side1,side1,roof,roof,side2,side2]);b.position.y=h/2;g.add(b);
+    const wm=winMat[c],roof=M(new THREE.Color(c).multiplyScalar(.72).getHex());
+    const g=new THREE.Group(),bg=new THREE.BoxGeometry(w,h,d),uv=bg.attributes.uv,rv=Math.max(1,Math.round(h/3.2));
+    for(let f=0;f<6;f++){if(f===2||f===3)continue;const ru=Math.max(1,Math.round((f<2?d:w)/3));for(let k=f*4;k<f*4+4;k++)uv.setXY(k,uv.getX(k)*ru,uv.getY(k)*rv)}
+    const b=new THREE.Mesh(bg,[wm,wm,roof,roof,wm,wm]);b.position.y=h/2;g.add(b);
     const rim=new THREE.Mesh(new THREE.BoxGeometry(w+.3,.35,d+.3),M(0xfff6e6));rim.position.y=h;g.add(rim);
     if(Math.random()<.5){const ac=new THREE.Mesh(new THREE.BoxGeometry(1.2,.8,1.2),M(0xdfe6ee));ac.position.set(rnd(-w/4,w/4),h+.55,rnd(-d/4,d/4));g.add(ac)}
     z-=d/2;g.position.set(side*(6.3+w/2),0,z);list.push([g,d]);z-=d/2+rnd(.4,2.5);
@@ -540,6 +548,9 @@ $('#menuP').addEventListener('click',()=>{sfx.click();toMenu()});
 $('#resume').addEventListener('click',()=>{sfx.click();togglePause()});
 $('#pauseB').addEventListener('click',e=>{e.stopPropagation();togglePause()});
 muteB.addEventListener('click',e=>{e.stopPropagation();muted=!muted;store.set('muted',muted);initAudio();if(master)master.gain.value=muted?0:.55;drawMute()});
+document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('button'))e.preventDefault()},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')togglePause()});
 
 /* ---------- update ---------- */
@@ -682,7 +693,8 @@ function update(dt){
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='paused')update(dt);renderer.render(scene,camera)}
+let shown=false;
+function frame(now){requestAnimationFrame(frame);if(!shown){shown=true;requestAnimationFrame(()=>$('#load').classList.add('off'))}const dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='paused')update(dt);renderer.render(scene,camera)}
 resetGame();
 requestAnimationFrame(frame);
 }
