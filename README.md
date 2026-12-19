@@ -22,3 +22,10 @@ Ett 3D-löparspel för webbläsaren där Sander springer genom en färgglad stad
 En enda HTML-fil. 3D-grafiken görs med [Three.js](https://threejs.org/) (r128 från cdnjs), och ljud och musik skapas direkt med Web Audio API. Inga bild- eller ljudfiler behövs.
 
 Vill du lägga ut spelet på nätet kan du slå på GitHub Pages för repot (Settings → Pages → branch `main`).
+
+## Topplista
+
+Efter varje runda kan man spara sitt resultat med ett namn. Knappen **Topplista** på startskärmen visar de tio bästa.
+
+Resultaten sparas i Supabase-projektet *cityguess*, i tabellen `crazysander_highscores` (se `supabase/crazysander_highscores.sql`). Alla kan läsa och spara, men ingen kan ändra eller ta bort rader. Tabellen stoppar poäng som inte går att nå på den tid rundan tog. Vill du rensa listan gör du det i Supabase under Table Editor.
+

@@ -55,6 +55,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;touch-action:n
 .rec{display:inline-block;background:var(--sun);color:var(--ink);font:20px 'Lilita One',sans-serif;padding:6px 14px;border-radius:12px;transform:rotate(3deg);margin-bottom:8px;animation:bob 1s infinite}
 .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 .btns .btn{font-size:26px;padding:15px 30px 16px;animation:none}
+.save{display:flex;gap:8px;margin-top:14px}
+.save input{flex:1;min-width:0;font:900 18px Nunito,sans-serif;color:var(--ink);border:3px solid #e3dff5;border-radius:14px;padding:10px 12px;outline:none}
+.save input:focus{border-color:var(--sun)}
+.save .btn{font-size:20px;padding:10px 16px 12px;min-height:48px;animation:none}
+.lbmsg{min-height:18px;margin:8px 0 0}
+.lb{list-style:none;margin:10px 0 0;padding:0;text-align:left;counter-reset:pl}
+.lb li{counter-increment:pl;display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;font:900 16px Nunito,sans-serif}
+.lb li::before{content:counter(pl);width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%;background:#efecfa;font:16px 'Lilita One',sans-serif;color:var(--ink)}
+.lb li:nth-child(1)::before{background:#ffd23f}.lb li:nth-child(2)::before{background:#dcdcec}.lb li:nth-child(3)::before{background:#f0b27a}
+.lb li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li b{font:20px 'Lilita One',sans-serif}
+.lb li.me{background:#fff3c4}
+.lb .tom{color:#6b6590;justify-content:center}
+.lb .tom::before{display:none}
+#top .card,#over .card{max-height:calc(100dvh - 40px);overflow-y:auto}
 #pop{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);font:clamp(40px,10vw,64px)/1 'Lilita One',sans-serif;color:var(--sun);text-shadow:0 4px 0 var(--ink),0 -2px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink);pointer-events:none;opacity:0;white-space:nowrap}
 #pop.go{animation:popt 1s ease-out}
 @keyframes popt{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
@@ -90,6 +105,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;touch-action:n
       <div class="pill"><span class="coin"></span><span id="bankS">0</span></div>
     </div>
     <button class="btn" id="play">SPELA!</button>
+    <div class="btns" style="margin-top:12px"><button class="btn alt" id="topB">🏆 Topplista</button></div>
     <div class="keys" id="keys"></div>
   </div>
 </div>
@@ -102,10 +118,25 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;touch-action:n
     <div class="big" id="finalS">0</div>
     <div class="line"><span>Mynt</span><b><span class="coin"></span><span id="finalC">0</span></b></div>
     <div class="line"><span>Rekord</span><b id="finalB">0</b></div>
+    <div class="save off" id="lbSave">
+      <input id="lbName" maxlength="16" placeholder="Ditt namn" autocomplete="off" aria-label="Ditt namn till topplistan">
+      <button class="btn" id="lbBtn">SPARA</button>
+    </div>
+    <p class="lbl lbmsg" id="lbMsg" aria-live="polite"></p>
+    <ol class="lb off" id="lbOver"></ol>
     <div class="btns">
       <button class="btn" id="again">KÖR IGEN</button>
       <button class="btn alt" id="menuB">Meny</button>
     </div>
+  </div>
+</div>
+
+<div class="screen mid off" id="top">
+  <div class="card">
+    <h2>TOPPLISTA</h2>
+    <p class="lbl" style="margin:0" id="topMsg">Laddar …</p>
+    <ol class="lb" id="topList"></ol>
+    <div class="btns"><button class="btn alt" id="topClose">Stäng</button></div>
   </div>
 </div>
 
@@ -509,6 +540,7 @@ function gameOver(){
   $('#recB').classList.toggle('off',!rec);
   hud.classList.add('off');$('#over').classList.remove('off');
   if(rec)burst(P.x,P.y+2,0,90,0,9,['#ffd23f','#ff4f6d','#2ec4b6','#7d8ce0','#ffffff']);
+  lbAfterRun(fs,nCoins,elapsed);
 }
 
 const popEl=$('#pop'),sayEl=$('#say');let sayTO=0;
@@ -528,6 +560,8 @@ function act(a){
 /* ---------- input ---------- */
 addEventListener('keydown',e=>{
   const k=e.key;
+  if(e.target&&e.target.tagName==='INPUT'){if(k==='Enter'){e.preventDefault();saveScore()}return}
+  if(!$('#top').classList.contains('off')){if(k==='Escape'||k==='Enter'){e.preventDefault();closeTop()}return}
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault();
   if(e.repeat)return;
   if(state==='menu'||state==='over'){if(k==='Enter'||k===' ')startGame();return}
@@ -543,6 +577,52 @@ addEventListener('pointermove',e=>{if(!tracking||swiped)return;const dx=e.client
 addEventListener('pointerup',()=>{if(tracking&&!swiped)act('U');tracking=false});
 addEventListener('pointercancel',()=>{tracking=false});
 $('#play').addEventListener('click',startGame);
+$('#topB').addEventListener('click',()=>{sfx.click();openTop()});
+$('#topClose').addEventListener('click',()=>{sfx.click();closeTop()});
+$('#lbBtn').addEventListener('click',saveScore);
+
+/* ---------- Topplistan på nätet (Supabase-projektet cityguess, tabellen crazysander_highscores) ---------- */
+const LB_URL='https://jisleyrtpojsfjtlbplp.supabase.co/rest/v1/crazysander_highscores';
+const LB_KEY='sb_publishable_ts0hUrMnRc00kDfzeAZXsg_SZBQeETG';
+let lbRun=null;
+function lbHeaders(x){return Object.assign({apikey:LB_KEY,Authorization:'Bearer '+LB_KEY},x||{})}
+async function lbCall(url,opts,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||7000);
+  try{const r=await fetch(url,Object.assign({},opts,{signal:c.signal}));if(!r.ok)throw new Error('Supabase svarade '+r.status);return r}finally{clearTimeout(to)}}
+const lbClean=x=>String(x||'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+async function lbTop(n){const r=await lbCall(LB_URL+'?select=id,name,score&order=score.desc,created_at.asc&limit='+n,{headers:lbHeaders()});return r.json()}
+async function lbRank(score){const r=await lbCall(LB_URL+'?select=id&score=gt.'+score+'&limit=1',{headers:lbHeaders({Prefer:'count=exact'})});
+  const n=Number((r.headers.get('content-range')||'').split('/')[1]);return Number.isFinite(n)?n+1:null}
+function lbRender(el,rows,meId){el.innerHTML='';
+  if(!rows.length){const li=document.createElement('li');li.className='tom';li.textContent='Ingen har sparat något än. Bli först!';el.appendChild(li);return}
+  for(const r of rows){const li=document.createElement('li');if(r.id===meId)li.className='me';
+    const n=document.createElement('span');n.textContent=r.name;const b=document.createElement('b');b.textContent=r.score;li.append(n,b);el.appendChild(li)}}
+function lbAfterRun(score,coins,secs){
+  lbRun={score,coins,seconds:Math.max(1,Math.ceil(secs)),saved:false};
+  const ok=score>0;$('#lbSave').classList.toggle('off',!ok);$('#lbOver').classList.add('off');
+  $('#lbMsg').textContent=ok?'Spara ditt resultat i topplistan!':'';
+  $('#lbName').value=store.get('name','');$('#lbBtn').disabled=false;
+}
+async function saveScore(){
+  if(!lbRun||lbRun.saved)return;
+  const name=lbClean($('#lbName').value);
+  if(!name){$('#lbMsg').textContent='Skriv ditt namn först.';$('#lbName').focus();return}
+  store.set('name',name);$('#lbBtn').disabled=true;$('#lbMsg').textContent='Sparar …';
+  try{
+    const r=await lbCall(LB_URL,{method:'POST',headers:lbHeaders({'Content-Type':'application/json',Prefer:'return=representation'}),
+      body:JSON.stringify({name,score:lbRun.score,coins:lbRun.coins,seconds:lbRun.seconds})});
+    const row=(await r.json())[0];lbRun.saved=true;$('#lbSave').classList.add('off');sfx.click();
+    const [rank,top]=await Promise.all([lbRank(lbRun.score).catch(()=>null),lbTop(5)]);
+    $('#lbMsg').textContent=rank?('Sparat! Du är på plats '+rank+'.'):'Sparat!';
+    lbRender($('#lbOver'),top,row&&row.id);$('#lbOver').classList.remove('off');
+  }catch(e){$('#lbBtn').disabled=false;$('#lbMsg').textContent='Det gick inte att spara. Kolla nätet och försök igen.'}
+}
+async function openTop(){
+  $('#start').classList.add('off');$('#top').classList.remove('off');$('#topMsg').textContent='Laddar …';$('#topList').innerHTML='';
+  try{const rows=await lbTop(10);$('#topMsg').textContent='De tio bästa just nu';lbRender($('#topList'),rows,null)}
+  catch(e){$('#topMsg').textContent='Topplistan gick inte att hämta. Kolla nätet.'}
+  $('#topClose').focus();
+}
+function closeTop(){$('#top').classList.add('off');if(state==='menu')$('#start').classList.remove('off')}
 $('#again').addEventListener('click',startGame);
 $('#menuB').addEventListener('click',()=>{sfx.click();toMenu()});
 $('#menuP').addEventListener('click',()=>{sfx.click();toMenu()});
