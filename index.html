@@ -124,6 +124,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;touch-action:n
     </div>
     <p class="lbl lbmsg" id="lbMsg" aria-live="polite"></p>
     <ol class="lb off" id="lbOver"></ol>
+    <div class="btns" style="margin-top:10px"><button class="btn alt" id="lbAll">Visa highscore</button></div>
     <div class="btns">
       <button class="btn" id="again">KÖR IGEN</button>
       <button class="btn alt" id="menuB">Meny</button>
@@ -136,7 +137,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;touch-action:n
     <h2>TOPPLISTA</h2>
     <p class="lbl" style="margin:0" id="topMsg">Laddar …</p>
     <ol class="lb" id="topList"></ol>
-    <div class="btns"><button class="btn alt" id="topClose">Stäng</button></div>
+    <div class="btns"><button class="btn alt" id="topAll">Visa highscore</button><button class="btn alt" id="topClose">Stäng</button></div>
   </div>
 </div>
 
@@ -580,11 +581,13 @@ $('#play').addEventListener('click',startGame);
 $('#topB').addEventListener('click',()=>{sfx.click();openTop()});
 $('#topClose').addEventListener('click',()=>{sfx.click();closeTop()});
 $('#lbBtn').addEventListener('click',saveScore);
+$('#topAll').addEventListener('click',()=>{sfx.click();topAll=!topAll;loadTop()});
+$('#lbAll').addEventListener('click',()=>{sfx.click();overAll=!overAll;loadOver()});
 
 /* ---------- Topplistan på nätet (Supabase-projektet cityguess, tabellen crazysander_highscores) ---------- */
 const LB_URL='https://jisleyrtpojsfjtlbplp.supabase.co/rest/v1/crazysander_highscores';
 const LB_KEY='sb_publishable_ts0hUrMnRc00kDfzeAZXsg_SZBQeETG';
-let lbRun=null;
+let lbRun=null,topAll=false,overAll=false,myId=null;
 function lbHeaders(x){return Object.assign({apikey:LB_KEY,Authorization:'Bearer '+LB_KEY},x||{})}
 async function lbCall(url,opts,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||7000);
   try{const r=await fetch(url,Object.assign({},opts,{signal:c.signal}));if(!r.ok)throw new Error('Supabase svarade '+r.status);return r}finally{clearTimeout(to)}}
@@ -597,7 +600,7 @@ function lbRender(el,rows,meId){el.innerHTML='';
   for(const r of rows){const li=document.createElement('li');if(r.id===meId)li.className='me';
     const n=document.createElement('span');n.textContent=r.name;const b=document.createElement('b');b.textContent=r.score;li.append(n,b);el.appendChild(li)}}
 function lbAfterRun(score,coins,secs){
-  lbRun={score,coins,seconds:Math.max(1,Math.ceil(secs)),saved:false};
+  lbRun={score,coins,seconds:Math.max(1,Math.ceil(secs)),saved:false};myId=null;overAll=false;$('#lbAll').textContent='Visa highscore';
   const ok=score>0;$('#lbSave').classList.toggle('off',!ok);$('#lbOver').classList.add('off');
   $('#lbMsg').textContent=ok?'Spara ditt resultat i topplistan!':'';
   $('#lbName').value=store.get('name','');$('#lbBtn').disabled=false;
@@ -610,17 +613,28 @@ async function saveScore(){
   try{
     const r=await lbCall(LB_URL,{method:'POST',headers:lbHeaders({'Content-Type':'application/json',Prefer:'return=representation'}),
       body:JSON.stringify({name,score:lbRun.score,coins:lbRun.coins,seconds:lbRun.seconds})});
-    const row=(await r.json())[0];lbRun.saved=true;$('#lbSave').classList.add('off');sfx.click();
-    const [rank,top]=await Promise.all([lbRank(lbRun.score).catch(()=>null),lbTop(5)]);
+    const row=(await r.json())[0];lbRun.saved=true;myId=row&&row.id;$('#lbSave').classList.add('off');sfx.click();
+    const [rank,top]=await Promise.all([lbRank(lbRun.score).catch(()=>null),lbTop(overAll?1000:5)]);
     $('#lbMsg').textContent=rank?('Sparat! Du är på plats '+rank+'.'):'Sparat!';
     lbRender($('#lbOver'),top,row&&row.id);$('#lbOver').classList.remove('off');
   }catch(e){$('#lbBtn').disabled=false;$('#lbMsg').textContent='Det gick inte att spara. Kolla nätet och försök igen.'}
 }
 async function openTop(){
-  $('#start').classList.add('off');$('#top').classList.remove('off');$('#topMsg').textContent='Laddar …';$('#topList').innerHTML='';
-  try{const rows=await lbTop(10);$('#topMsg').textContent='De tio bästa just nu';lbRender($('#topList'),rows,null)}
+  $('#start').classList.add('off');$('#top').classList.remove('off');topAll=false;
+  await loadTop();$('#topClose').focus();
+}
+async function loadTop(){
+  $('#topAll').textContent=topAll?'Visa topp 10':'Visa highscore';
+  $('#topMsg').textContent='Laddar …';$('#topList').innerHTML='';
+  try{const rows=await lbTop(topAll?1000:10);
+    $('#topMsg').textContent=topAll?(rows.length+(rows.length===1?' sparat resultat':' sparade resultat')):'De tio bästa just nu';
+    lbRender($('#topList'),rows,null)}
   catch(e){$('#topMsg').textContent='Topplistan gick inte att hämta. Kolla nätet.'}
-  $('#topClose').focus();
+}
+async function loadOver(){
+  $('#lbAll').textContent=overAll?'Visa topp 5':'Visa highscore';
+  try{lbRender($('#lbOver'),await lbTop(overAll?1000:5),myId);$('#lbOver').classList.remove('off')}
+  catch(e){$('#lbMsg').textContent='Topplistan gick inte att hämta. Kolla nätet.'}
 }
 function closeTop(){$('#top').classList.add('off');if(state==='menu')$('#start').classList.remove('off')}
 $('#again').addEventListener('click',startGame);
