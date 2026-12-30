@@ -1,4 +1,4 @@
-# Crazy Sander
+# Crazy Surfer
 
 Ett 3D-löparspel för webbläsaren där Sander springer genom en färgglad stad, samlar mynt och undviker hinder.
 

@@ -1,4 +1,4 @@
--- Crazy Sander: topplistan. Ligger i Supabase-projektet "cityguess",
+-- Crazy Surfer: topplistan. Ligger i Supabase-projektet "cityguess",
 -- bredvid riksvag7_highscores och doomhighscores. Redan körd i projektet;
 -- filen finns här som dokumentation och för att kunna återskapa tabellen.
 create table public.crazysander_highscores (
