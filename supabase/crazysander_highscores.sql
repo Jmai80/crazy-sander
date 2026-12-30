@@ -30,3 +30,20 @@ create policy "Alla kan spara ett resultat"
   with check (true);
 
 grant select, insert on public.crazysander_highscores to anon, authenticated;
+
+-- Högst 25 resultat: den som inte når topp 25 avvisas och sparas inte.
+-- Äldre resultat som trängs ut ligger kvar i tabellen, men spelet visar bara de 25 bästa.
+create function public.crazysander_topp25() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if (select count(*) from public.crazysander_highscores h where h.score >= new.score) >= 25 then
+    raise exception 'utanfor_topp_25' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+
+revoke execute on function public.crazysander_topp25() from public, anon, authenticated;
+
+create trigger crazysander_topp25
+  before insert on public.crazysander_highscores
+  for each row execute function public.crazysander_topp25();

@@ -25,7 +25,7 @@ Vill du lägga ut spelet på nätet kan du slå på GitHub Pages för repot (Set
 
 ## Topplista
 
-Efter varje runda kan man spara sitt resultat med ett namn. Knappen **Topplista** på startskärmen visar de tio bästa.
+Efter varje runda kan man spara sitt resultat med ett namn. Knappen **Topplista** på startskärmen visar de tio bästa. Bara resultat som når topp 25 sparas.
 
 Resultaten sparas i Supabase-projektet *cityguess*, i tabellen `crazysander_highscores` (se `supabase/crazysander_highscores.sql`). Alla kan läsa och spara, men ingen kan ändra eller ta bort rader. Tabellen stoppar poäng som inte går att nå på den tid rundan tog. Vill du rensa listan gör du det i Supabase under Table Editor.
 
