@@ -69,7 +69,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;touch-action:n
 .lb li.me{background:#fff3c4}
 .lb .tom{color:#6b6590;justify-content:center}
 .lb .tom::before{display:none}
-#top .card,#over .card{max-height:calc(100dvh - 40px);overflow-y:auto}
+#top .card,#over .card{max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+/* topplistan: bara raderna rullar, så att rubrik, kryss och knappar alltid syns */
+#top .card{display:flex;flex-direction:column;overflow:hidden;position:relative;padding-bottom:22px}#top .card>*{flex:none}
+#top .lb{flex:0 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#topX{position:absolute;z-index:2;right:8px;top:8px;width:48px;height:48px;border:0;border-radius:50%;background:#efecfa;color:var(--ink);font:900 24px/1 Nunito,sans-serif;cursor:pointer}
+@media(max-height:460px){#top .card{width:min(560px,92vw);padding:14px 20px 16px}#top .card h2{font-size:30px;margin:0 0 4px}#top .btns{flex-direction:row;justify-content:center;margin-top:10px}}
 #pop{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);font:clamp(40px,10vw,64px)/1 'Lilita One',sans-serif;color:var(--sun);text-shadow:0 4px 0 var(--ink),0 -2px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink);pointer-events:none;opacity:0;white-space:nowrap}
 #pop.go{animation:popt 1s ease-out}
 @keyframes popt{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
@@ -147,6 +152,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;touch-action:n
 
 <div class="screen mid off" id="top">
   <div class="card">
+    <button id="topX" aria-label="Stäng topplistan">✕</button>
     <h2>TOPPLISTA</h2>
     <p class="lbl" style="margin:0" id="topMsg">Laddar …</p>
     <ol class="lb" id="topList"></ol>
@@ -592,7 +598,7 @@ addEventListener('pointerup',()=>{if(tracking&&!swiped)act('U');tracking=false})
 addEventListener('pointercancel',()=>{tracking=false});
 $('#play').addEventListener('click',startGame);
 $('#topB').addEventListener('click',()=>{sfx.click();openTop()});
-$('#topClose').addEventListener('click',()=>{sfx.click();closeTop()});
+for(const b of ['#topClose','#topX'])$(b).addEventListener('click',()=>{sfx.click();closeTop()});
 $('#lbBtn').addEventListener('click',saveScore);
 $('#topAll').addEventListener('click',()=>{sfx.click();topAll=!topAll;loadTop()});
 $('#lbAll').addEventListener('click',()=>{sfx.click();overAll=!overAll;loadOver()});
@@ -669,7 +675,8 @@ $('#menuP').addEventListener('click',()=>{sfx.click();toMenu()});
 $('#resume').addEventListener('click',()=>{sfx.click();togglePause()});
 $('#pauseB').addEventListener('click',e=>{e.stopPropagation();togglePause()});
 muteB.addEventListener('click',e=>{e.stopPropagation();muted=!muted;store.set('muted',muted);initAudio();if(master)master.gain.value=muted?0:.55;drawMute()});
-document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('button'))e.preventDefault()},{passive:false});
+// Sidan ska inte rulla under spelet, men listor och kort som är högre än skärmen måste gå att rulla.
+document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('button,.card'))e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')togglePause()});
